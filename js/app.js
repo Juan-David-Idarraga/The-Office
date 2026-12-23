@@ -109,7 +109,7 @@ function manejo(id) {
 function vestir(c) { panel.style.setProperty('--c', c.color); panel.style.setProperty('--hondo', c.hondo); panel.style.setProperty('--tenue', c.tenue); }
 function mostrarPanel(quien, { nombre, oficio, frase, cara, color, lugar }) {
   cerrar(false); foco ??= document.activeElement; abierto = quien; vestir(color); $('#p-cara').hidden = !cara; if (cara) $('#p-cara').src = cara; $('#p-nombre').textContent = nombre; $('#p-oficio').textContent = oficio; voz.textContent = frase;
-  panel.hidden = false; cuerpo.scrollTop = 0; cuerpo.onclick = null; document.body.classList.add('con-panel'); bandeja(null); marcarBarra(); piso.volar(lugar); panel.focus({ preventScroll: true });
+  panel.hidden = false; cuerpo.scrollTop = 0; cuerpo.onclick = null; document.body.classList.add('con-panel'); bandeja(null); marcarBarra(); piso.volar(lugar); if (quien !== 'puerta' && !(quien === 'pudu')) piso.acercarse(lugar); panel.focus({ preventScroll: true });
   const raiz = document.createElement('div'); cuerpo.replaceChildren(raiz); return raiz;
 }
 function abrir(id, extra) {
@@ -134,7 +134,7 @@ const COSAS = {
   repo: (n) => abrir('rama', { repo: n }),
   alcancia: soloMio(() => { sonar('moneda'); abrir('chaucha'); const d = leer().ahorro; decir('chaucha', d.metas.length ? `La alcancía va en ${Math.round(progreso(d) * 100)}%.` : 'Está vacía. Crea una meta y la llenamos.'); }),
   tablon: soloMio((extra) => { const raiz = abrirCosa('tablon', 'Tablón', new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }), buenosDias()); sesion = tablon.abrir(raiz, { ...manejo(), celebrar: () => { sonar('listo'); voz.textContent = ['¡Una menos!', '¡Eso, parce!', 'Filete.', 'Así se hace.'][Math.floor(Math.random() * 4)]; } }, extra); guardar((d) => { d.ultimoDia = hoy(); }); }),
-  lienzo: soloMio(() => { cerrar(false); lienzoAbierto = true; piso.estado.punto = true; piso.volar('lienzo'); document.body.classList.add('en-lienzo'); abrirLienzo($('#lienzo'), { decir: (t) => avisarCorto(t), alPrompt: (t) => abrir('lorenzo', { idea: t }), alCerrar: () => { lienzoAbierto = false; piso.estado.punto = false; document.body.classList.remove('en-lienzo'); volverAMi(); } }); }),
+  lienzo: soloMio(() => { cerrar(false); lienzoAbierto = true; piso.estado.punto = true; piso.volar('lienzo'); piso.acercarse('lienzo'); document.body.classList.add('en-lienzo'); abrirLienzo($('#lienzo'), { decir: (t) => avisarCorto(t), alPrompt: (t) => abrir('lorenzo', { idea: t }), alCerrar: () => { lienzoAbierto = false; piso.estado.punto = false; document.body.classList.remove('en-lienzo'); volverAMi(); } }); }),
   cafe: soloMio(() => { sonar('agua'); const van = piso.cafe(); if (!van.length) { const ya = Object.keys(piso.robots).find((i) => piso.robots[i].lugar === 'cafe'); if (ya) decir(ya, 'La mesa ya está llena. ¡Pero siempre cabe un cuento!'); return; } const [a, b] = deCafe(); setTimeout(() => decir(van[0], a, 5), 4200); if (van[1]) setTimeout(() => decir(van[1], b, 5), 7200); }),
   wilson: () => mimar(),
   jugarWilson() {
@@ -156,10 +156,10 @@ const COSAS = {
   archivador: soloMio(() => {
     const d = leer(), raiz = abrirCosa('archivador', 'Archivador', 'Entregas, respaldo y ajustes', entregas.length ? 'Esto se entregó en esta visita.' : 'Aquí guardo lo que entrega el equipo.', `<h3>Entregas</h3>${entregas.length ? entregas.map((e, i) => `<div class="entrega">${e.blob.type.startsWith('image/') ? `<img src="${e.url}" alt="">` : ''}<span>${h(e.nombre)}</span><button type="button" data-baja="${i}">Bajar</button></div>`).join('') + '<p class="nota corta">Se borran al cerrar la página.</p>' : `<p class="nota corta">Cuando un robot termine un archivo, queda aquí hasta que cierres la página. Van ${d.entregadas} en total.</p>`}
       <h3>Respaldo</h3><p>Tus tareas, clientes, cuentas y la pared de ideas viven solo en este navegador. Guarda una copia para llevarlos a otro equipo.</p><div class="fila"><button class="principal" type="button" data-a="guardar">Guardar copia</button><label class="boton">Cargar copia<input type="file" accept="application/json,.json"></label></div>
-      <h3>Ajustes</h3><div class="destinos"><button type="button" data-a="persona">Cambiar de personaje</button><button type="button" data-a="visita">Ver como visita</button>${conClave() ? '<button type="button" data-a="salir">Cerrar mis oficinas en este equipo</button>' : ''}</div>
+      <h3>Calidad de la imagen</h3><div class="grupo">${[['auto', 'Automática'], ['nitida', 'Nítida'], ['liviana', 'Liviana']].map(([k, t]) => `<button type="button" data-cal="${k}" aria-pressed="${(d.ajustes.calidad ?? 'auto') === k}">${t}</button>`).join('')}</div><p class="nota corta">Automática se ajusta a tu equipo. Nítida se ve mejor y exige más. Liviana sirve si algo va lento.</p><h3>Ajustes</h3><div class="destinos"><button type="button" data-a="persona">Cambiar de personaje</button><button type="button" data-a="visita">Ver como visita</button>${conClave() ? '<button type="button" data-a="salir">Cerrar mis oficinas en este equipo</button>' : ''}</div>
       <h3>Proteger mi puerta</h3>${conClave() ? '<p>La puerta pide clave. Para cambiarla, crea una huella nueva.</p>' : '<p>Hoy cualquiera puede pasar a las oficinas, aunque las vería vacías: tus datos no salen de este navegador. Si quieres que pida clave, crea su huella aquí.</p>'}<form class="linea"><input name="c" type="password" minlength="8" required placeholder="Clave nueva" aria-label="Clave nueva" autocomplete="new-password"><button type="submit">Crear huella</button></form><div id="h-r"></div>`);
     raiz.onclick = async (e) => {
-      const b = e.target.closest('button'); if (!b) return; if (b.dataset.baja) { const x = entregas[+b.dataset.baja]; bajar(x.nombre, x.blob); } const a = b.dataset.a;
+      const b = e.target.closest('button'); if (!b) return; if (b.dataset.baja) { const x = entregas[+b.dataset.baja]; bajar(x.nombre, x.blob); } const a = b.dataset.a; if (b.dataset.cal) { guardar((x) => { x.ajustes.calidad = b.dataset.cal; }); piso.calidad(b.dataset.cal); raiz.querySelectorAll('[data-cal]').forEach((q) => q.setAttribute('aria-pressed', q === b)); }
       if (a === 'guardar') { const l = await cargarLienzo(); bajar(`the-office-${hoy()}.json`, new Blob([JSON.stringify({ ...JSON.parse(respaldo()), lienzo: l })], { type: 'application/json' })); voz.textContent = 'Copia lista. Guárdala en un lugar tuyo.'; }
       if (a === 'persona') { cerrar(); elegir(true); } if (a === 'visita') simular(); if (a === 'salir') { salir(); cerrar(false); aplicarRol(); llegar(); }
     };
@@ -190,9 +190,9 @@ let quitaAviso = 0;
 function avisarCorto(t, botones = [], seg = 6) { const a = $('#aviso'); a.replaceChildren(Object.assign(document.createElement('span'), { textContent: t }), ...botones.map(([n, f]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.onclick = () => { a.hidden = true; f(); }; return b; })); a.hidden = false; clearTimeout(quitaAviso); quitaAviso = setTimeout(() => { a.hidden = true; }, seg * 1000); }
 
 // --- Estado de la oficina ---
-let firma = '';
+let firma = '', firmaT = '';
 function refrescar() {
-  const d = leer(), p = puede(); piso.anunciar(p ? 'Hoy' : 'Bienvenidos', p ? resumenCorto(d) : ['Recorre los proyectos', 'Conoce a quien los hizo', 'Cuéntame tu idea']); piso.llenar(p ? progreso(d.ahorro) : 0.6);
+  const d = leer(), p = puede(), lineas = p ? resumenCorto(d) : ['Recorre los proyectos', 'Conoce a quien los hizo', 'Cuéntame tu idea']; if (firmaT !== p + lineas.join('|')) { firmaT = p + lineas.join('|'); piso.anunciar(p ? 'Hoy' : 'Bienvenidos', lineas); } piso.llenar(p ? progreso(d.ahorro) : 0.6);
   if (p) { const n = avisos(d).length, t = prioridades(d).length, b = $('#b-avisos'); b.querySelector('i').textContent = n || ''; b.querySelector('i').hidden = !n; b.setAttribute('aria-label', n ? `Avisos: ${n}` : 'Avisos: ninguno'); $('#estado').textContent = t ? `${t} tarea${t > 1 ? 's' : ''} pendiente${t > 1 ? 's' : ''}` : 'Sin tareas pendientes'; } else $('#estado').textContent = `Museo de ${CONFIG.dueno}`;
   const r = p ? d.github.repos : [], f = JSON.stringify([p, r]); if (f !== firma) { firma = f; piso.plantar(r.map((x) => ({ nombre: x.nombre, salud: salud(x), alerta: (consejos(x)[0]?.peso ?? 0) >= 80 }))); }
 }
@@ -218,7 +218,7 @@ function charla() {
 
 async function empezar() {
   try { await Promise.race([Promise.all(['800 40px "Bricolage Grotesque"', '700 25px Figtree'].map((f) => document.fonts.load(f))), new Promise((r) => setTimeout(r, 2500))]); } catch { /* sigue con la fuente del sistema */ }
-  piso = crearPiso($('#mapa'), { persona: leer().persona || 'hombre', tocar: (que, dato) => COSAS[que]?.(dato), alCharlar: conversar, alFallar: () => fallar('Se perdió el contexto gráfico') }); caras = piso.retratos();
+  piso = crearPiso($('#mapa'), { persona: leer().persona || 'hombre', tocar: (que, dato) => COSAS[que]?.(dato), alCharlar: conversar, alFallar: () => fallar('Se perdió el contexto gráfico') }); caras = piso.retratos(); piso.calidad(leer().ajustes.calidad);
   if (location.search.includes('revision')) globalThis.villa = piso;
   for (const id of [...Object.keys(EQUIPO), 'wilson']) { const g = document.createElement('div'); g.className = 'globo'; flot.append(g); globos[id] = { el: g, hasta: 0 }; }
   const rotular = (o, t, f) => { const el = document.createElement('button'); el.type = 'button'; el.className = 'rotulo'; el.tabIndex = -1; el.style.visibility = 'hidden'; el.textContent = t; el.onclick = f; flot.append(el); rotulos.push({ ...o, el }); };
@@ -229,8 +229,8 @@ async function empezar() {
   // Soltar un archivo en cualquier parte se lo entrega a quien corresponde.
   addEventListener('dragover', (e) => { e.preventDefault(); panel.classList.add('encima'); }); addEventListener('dragleave', (e) => { if (!e.relatedTarget) panel.classList.remove('encima'); });
   addEventListener('drop', (e) => { e.preventDefault(); panel.classList.remove('encima'); const f = e.dataTransfer.files; if (!f.length || !puede() || lienzoAbierto) return; if (!sesion?.soltar) f[0].type.startsWith('image/') ? abrir('pixel', { parte: 'quitar' }) : abrir('lupa'); sesion.soltar(f); });
-  piso.enCadaCuadro(ubicar); alCambiar(refrescar); alCambiarLienzo(pintarPared); cargarLienzo().then(pintarPared); aplicarRol(); ponerHora(); setInterval(() => { ponerHora(); refrescar(); }, 60000); setInterval(charla, 11000);
+  let pend = 0, pendP = 0; piso.enCadaCuadro(ubicar); alCambiar(() => { clearTimeout(pend); pend = setTimeout(refrescar, 150); }); alCambiarLienzo(() => { clearTimeout(pendP); pendP = setTimeout(pintarPared, lienzoAbierto ? 1500 : 60); }); cargarLienzo().then(pintarPared); aplicarRol(); ponerHora(); setInterval(() => { ponerHora(); refrescar(); }, 60000); setInterval(charla, 11000);
   vigilarReloj((t) => { sonar('campana'); avisarCorto(t ? `25 minutos en «${t.slice(0, 40)}». Toma un descanso.` : '25 minutos. Toma un descanso.', [['Cerrar', () => {}]], 20); }); vigilarRecordatorios((r) => { if (!esDueno()) return; sonar('campana'); setTimeout(() => sonar('campana'), 1400); avisarCorto(r.texto, [['Listo', () => listo(r.id)], ['En 10 min', () => posponer(r.id, 10)]], 60); });
-  puede() ? piso.iniciar(0, -1.2, 0) : piso.iniciar(0, 19, Math.PI); ponerModo('seguir'); setTimeout(() => { $('#carga').classList.add('fuera'); if (!leer().persona) elegir(); else recibir(false); }, 500);
+  await (puede() ? piso.iniciar(0, -1.2, 0) : piso.iniciar(0, 19, Math.PI)); ponerModo('seguir'); setTimeout(() => { $('#carga').classList.add('fuera'); if (!leer().persona) elegir(); else recibir(false); }, 500);
 }
 empezar().catch(fallar);

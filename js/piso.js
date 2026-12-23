@@ -16,6 +16,7 @@ export const SALAS = {
 export const salaDe = (id) => Object.keys(SALAS).find((s) => SALAS[s].robots.includes(id));
 const ANCHO = 10.8, FONDO = 8; // medidas de cada oficina
 const TAU = Math.PI * 2, PI = Math.PI;
+const MOVIL = /android|iphone|ipad|mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform ?? ''));
 const MADERA = ['#c9955c', '#bd8850', '#d2a06a', '#c28e57'], VIGA = '#b57c45', NOGAL = '#7c5233', HORMIGON = '#e4dfd6', HOJA = ['#3f8f55', '#58a864', '#2f7a4a', '#74bd6e'];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const quieto = matchMedia('(prefers-reduced-motion:reduce)');
@@ -27,11 +28,11 @@ const PUESTO = { pancha: [-3.5, -1.5, 0], catalejo: [0, -1.5, 0], tasa: [3.4, -1
 export const VITRINAS = PROYECTOS.map((p, i) => ({ id: p.id, x: [-14.2, -9.7, -5.2, 5.2, 9.7, 14.2][i], z: 5.2 }));
 
 export function crearPiso(marco, { tocar, alFallar, alCharlar, persona }) {
-  const render = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+  const render = new THREE.WebGLRenderer({ antialias: true, powerPreference: MOVIL ? 'default' : 'high-performance' });
   render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFShadowMap; render.shadowMap.autoUpdate = false; marco.append(render.domElement);
   const escena = new THREE.Scene(), camara = new THREE.PerspectiveCamera(26, 1, 2, 400), L = new Lote();
   const cielo = new THREE.HemisphereLight('#fff', '#d9c7a8', 1.9), sol = new THREE.DirectionalLight('#fff', 2);
-  sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.normalBias = 0.05; sol.shadow.bias = -0.0004; sol.shadow.radius = 4;
+  sol.castShadow = true; sol.shadow.mapSize.setScalar(!MOVIL && render.capabilities.maxTextureSize >= 8192 ? 4096 : 2048); sol.shadow.normalBias = 0.05; sol.shadow.bias = -0.0004; sol.shadow.radius = 4;
   sol.position.set(-13, 30, 20); sol.target.position.set(0, 0, -1); Object.assign(sol.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 90 });
   escena.add(cielo, sol, sol.target);
   const movil = [], toques = [], luces = [];
@@ -50,11 +51,11 @@ export function crearPiso(marco, { tocar, alFallar, alCharlar, persona }) {
   const neon = {}, luzDe = (color) => (neon[color] ??= new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.55, roughness: 0.5 }));
   const suelta = (g, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.y = ry; escena.add(o); return o; };
   const marcar = (o, que, dato, choca = true) => { o.traverse((m) => { m.userData.accion = que; m.userData.dato = dato; }); toques.push(o); escena.add(o); o.updateMatrixWorld(true); if (choca) chocar(o); return o; };
-  const lamina = (w, h, dibujar, brillo = 0) => { const t = textura(Math.round(w * 150), Math.round(h * 150), dibujar), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }); if (brillo) { m.emissive.set('#fff'); m.emissiveMap = t; m.emissiveIntensity = brillo; } const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.userData.t = t; return o; };
+  const lamina = (w, h, dibujar, brillo = 0) => { const t = textura(Math.round(w * 150), Math.round(h * 150), dibujar, MOVIL ? 1.5 : 2), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }); if (brillo) { m.emissive.set('#fff'); m.emissiveMap = t; m.emissiveIntensity = brillo; } const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.userData.t = t; return o; };
   const letras = (t, tam, color, fondo, peso = 800) => (c, w, h) => { if (fondo) { c.fillStyle = fondo; c.fillRect(0, 0, w, h); } c.fillStyle = color; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `${peso} ${tam}px "Bricolage Grotesque", sans-serif`; c.fillText(t, w / 2, h * 0.54); };
 
   // --- Suelos ---
-  const plancha = (x, z, w, d, y, dibujar, px = 40) => { const t = textura(Math.round(w * px), Math.round(d * px), dibujar), o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 })); o.rotation.x = -PI / 2; o.position.set(x, y, z); o.receiveShadow = true; escena.add(o); return o; };
+  const plancha = (x, z, w, d, y, dibujar, px = 40) => { const t = textura(Math.round(w * px), Math.round(d * px), dibujar, MOVIL ? 1.25 : w > 20 ? 2 : 3), o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.75 })); o.rotation.x = -PI / 2; o.position.set(x, y, z); o.receiveShadow = true; escena.add(o); return o; };
   const listones = (tonos, alto = 18, largo = 150) => (c, w, h) => { for (let y = 0, f = 0; y < h; y += alto, f++) for (let x = -((f * 67) % largo); x < w; x += largo) { c.fillStyle = tonos[Math.floor(azar() * tonos.length)]; c.fillRect(x, y, largo, alto); c.fillStyle = 'rgba(70,40,15,.16)'; c.fillRect(x, y, largo, 1.2); c.fillRect(x, y, 1.2, alto); } };
   const afuera = suelta(new THREE.PlaneGeometry(260, 260), new THREE.MeshStandardMaterial({ color: '#cfd6cc', roughness: 1 }), 0, -0.52, 0); afuera.rotation.x = -PI / 2; afuera.receiveShadow = true;
   plancha(0, 21.6, 44, 12.4, -0.03, (c, w, h) => { c.fillStyle = '#ddd8cd'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 ? -32 : 0; x < w; x += 64) { c.fillStyle = ['#d6d0c3', '#e3dfd5', '#dad4c8'][Math.floor(azar() * 3)]; c.fillRect(x + 1, y + 1, 62, 30); } }, 32);
@@ -89,7 +90,7 @@ export function crearPiso(marco, { tocar, alFallar, alCharlar, persona }) {
   // --- Estructura de madera del patio: columnas que se abren como ramas ---
   for (const s of [-1, 1]) { for (const z of [-15.6, -8.8, 0.7]) { const x = s * 5.55; L.pon(cil(0.16, 0.2, 3.1, 12), VIGA, [x, 1.55, z]).pon(cil(0.2, 0.22, 0.14, 14), '#3a3431', [x, 0.07, z]); for (const [a, b] of [[0, 1], [0, -1]]) L.pon(cil(0.09, 0.12, 1.8, 10), MADERA[2], [x, 3.7, z + b * 0.55], [b * 0.75, 0, a]); tapar(x - 0.16, z - 0.16, x + 0.16, z + 0.16, 0.12); }
     L.pon(caja(0.24, 0.34, 18.6, 0.06), VIGA, [s * 5.55, 4.36, -7.6]); for (const z of [-13.4, -11.2, -6.4, -4, -1.8]) colgante(s * 5.55, 3.86, z, 1, 6); }
-  L.pon(caja(11.3, 0.34, 0.24, 0.06), VIGA, [0, 4.36, -16.8]); for (const x of [-5, 0, 5]) colgante(x, 3.98, -16.8, 0.8, 4);
+  L.pon(caja(11.3, 0.34, 0.24, 0.06), VIGA, [0, 4.36, -16.8]); for (const x of [0]) colgante(x, 3.98, -16.8, 0.8, 4);
   // Lámparas de aro sobre el patio
   for (const [x, z] of [[0, -11.4], [2.4, -5]]) { L.pon(cil(0.015, 0.015, 1.1, 5), '#3a3431', [x, 4.4, z]); const o = suelta(aro(0.62, 0.05), foco, x, 3.85, z); o.rotation.x = PI / 2; luces.push([x, 3.2, z]); }
 
@@ -194,20 +195,23 @@ export function crearPiso(marco, { tocar, alFallar, alCharlar, persona }) {
   escena.add(L.malla()); const focos = luces.slice(0, 9).map((p) => { const l = new THREE.PointLight('#ffd49a', 0, 13, 1.5); l.position.set(...p); escena.add(l); return l; });
 
   // --- Hora del día ---
-  let noche = 0; const mez = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
+  let noche = 0, vistoN = 0, vistoD = 0, yaHora = false; const mez = (a, b, k) => new THREE.Color(a).lerp(new THREE.Color(b), k);
   function hora(h) {
     const alba = clamp(1 - Math.abs(h - 6.8) / 1.4, 0, 1), tarde = clamp(1 - Math.abs(h - 19.8) / 1.7, 0, 1), dorado = Math.max(alba, tarde); noche = h < 6 || h > 21.4 ? 1 : h < 7.4 ? (7.4 - h) / 1.4 : h > 19.8 ? (h - 19.8) / 1.6 : 0;
     escena.background = mez(mez('#dfe9e6', '#ffd8b8', dorado * 0.8), '#1d2742', noche); afuera.material.color.copy(mez(mez('#cfd9cb', '#e8c7a6', dorado * 0.6), '#2c385a', noche));
     cielo.color.copy(mez('#ffffff', '#9aa9e6', noche)); cielo.groundColor.copy(mez('#e0d2b8', '#5a5478', noche)); cielo.intensity = 1.95 - noche * 0.95; sol.color.copy(mez(mez('#fff4e0', '#ffb27a', dorado), '#9db0ff', noche)); sol.intensity = 2 - noche * 1.55;
-    foco.emissiveIntensity = 0.3 + noche * 1.1; pantallas.emissiveIntensity = 0.3 + noche * 0.6; for (const k in neon) neon[k].emissiveIntensity = 0.45 + noche * 0.9; focos.forEach((l) => { l.intensity = noche * 17; l.visible = noche > 0.02; }); ciudad(noche, dorado); render.shadowMap.needsUpdate = true;
+    foco.emissiveIntensity = 0.3 + noche * 1.1; pantallas.emissiveIntensity = 0.3 + noche * 0.6; for (const k in neon) neon[k].emissiveIntensity = 0.45 + noche * 0.9; focos.forEach((l) => { l.intensity = noche * 17; l.visible = noche > 0.02; }); if (Math.abs(noche - vistoN) + Math.abs(dorado - vistoD) > 0.04 || !yaHora) { vistoN = noche; vistoD = dorado; yaHora = true; ciudad(noche, dorado); } render.shadowMap.needsUpdate = true;
   }
 
   // --- Rutas: el camino más corto, con las esquinas enderezadas ---
-  const libre = (x, z, quien) => enPiso(x, z) && !ocupado[celda(x, z)] && !(quien === 'yo' && !paso && z < 3) && !(robots[quien] && Object.values(robots).some((r) => r.id !== quien && Math.hypot(r.x - x, r.z - z) < 0.75));
+  const libre = (x, z, quien) => enPiso(x, z) && !ocupado[celda(x, z)] && !(quien === 'yo' && !paso && z < 3) && !(quien && quien === evitando && gente[celda(x, z)] === marcaGente);
+  // Quien camina rodea a los demás. Se marcan sus celdas una sola vez por búsqueda, no en cada paso.
+  const gente = new Uint32Array(NX * NZ); let marcaGente = 0, evitando = null;
+  function rodear(quien) { evitando = robots[quien] ? quien : null; if (!evitando) return; marcaGente++; for (const id in robots) { if (id === quien) continue; const { x, z } = robots[id]; for (let a = -0.8; a <= 0.8; a += C / 2) for (let b = -0.8; b <= 0.8; b += C / 2) if (a * a + b * b < 0.6 && enPiso(x + a, z + b)) gente[celda(x + a, z + b)] = marcaGente; } }
   function cerca(x, z, q, max = 12) { if (libre(x, z, q)) return celda(x, z); let m = -1, md = 1e9; const ix = Math.floor((x - X0) / C), iz = Math.floor((z - Z0) / C); for (let a = -max; a <= max; a++) for (let b = -max; b <= max; b++) { const px = X0 + (ix + a + 0.5) * C, pz = Z0 + (iz + b + 0.5) * C, d = Math.hypot(px - x, pz - z); if (d < md && libre(px, pz, q)) { md = d; m = celda(px, pz); } } return m; }
   const recto = (a, b, c, d, q) => { const n = Math.ceil(Math.hypot(c - a, d - b) / 0.15); for (let i = 1; i < n; i++) if (!libre(a + ((c - a) * i) / n, b + ((d - b) * i) / n, q)) return false; return true; };
   function camino(x0, z0, x1, z1, q) {
-    const a = cerca(x0, z0, q), b = cerca(x1, z1, q); if (a < 0 || b < 0) return null; const g = new Float32Array(NX * NZ).fill(Infinity), de = new Int32Array(NX * NZ).fill(-1), monton = [[0, a]], bx = cx(b), bz = cz(b); g[a] = 0; let ok = a === b;
+    rodear(q);    const a = cerca(x0, z0, q), b = cerca(x1, z1, q); if (a < 0 || b < 0) return null; const g = new Float32Array(NX * NZ).fill(Infinity), de = new Int32Array(NX * NZ).fill(-1), monton = [[0, a]], bx = cx(b), bz = cz(b); g[a] = 0; let ok = a === b;
     const sube = (e) => { let i = monton.push(e) - 1; while (i) { const p = (i - 1) >> 1; if (monton[p][0] <= monton[i][0]) break; [monton[p], monton[i]] = [monton[i], monton[p]]; i = p; } }, saca = () => { const r = monton[0], u = monton.pop(); if (monton.length) { monton[0] = u; let i = 0; for (;;) { let m = i; for (const h of [2 * i + 1, 2 * i + 2]) if (h < monton.length && monton[h][0] < monton[m][0]) m = h; if (m === i) break; [monton[m], monton[i]] = [monton[i], monton[m]]; i = m; } } return r; };
     while (monton.length && !ok) { const [, i] = saca(); if (i === b) { ok = true; break; } const px = cx(i), pz = cz(i); for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) { if (!dx && !dz) continue; const nx = px + dx * C, nz = pz + dz * C; if (!libre(nx, nz, q) || (dx && dz && (!libre(nx, pz, q) || !libre(px, nz, q)))) continue; const j = celda(nx, nz), c = g[i] + (dx && dz ? 1.414 : 1); if (c < g[j]) { g[j] = c; de[j] = i; sube([c + Math.hypot(nx - bx, nz - bz) / C, j]); } } }
     if (!ok) return null; const l = []; for (let i = b; i >= 0; i = de[i]) l.unshift([cx(i), cz(i)]); const r = []; let i = 0; while (i < l.length - 1) { let j = l.length - 1; while (j > i + 1 && !recto(...l[i], ...l[j], q)) j--; r.push(l[j]); i = j; } if (libre(x1, z1, q)) r.push([x1, z1]); return r.length ? r : [[bx, bz]];
@@ -241,15 +245,24 @@ export function crearPiso(marco, { tocar, alFallar, alCharlar, persona }) {
   function poner(quien) { const p = jugador ? [jugador.x, jugador.z, jugador.grupo.rotation.y] : null; if (jugador) escena.remove(jugador.grupo); jugador = new Robot(quien === 'mujer' ? 'mujer' : 'hombre'); jugador.vel = 5; jugador.ritmo = 12; jugador.lugar = 'yo'; if (p) { jugador.grupo.position.set(p[0], 0.03, p[1]); jugador.grupo.rotation.y = p[2]; } jugador.mirada = p?.[2] ?? 0; const a = new THREE.Mesh(new THREE.RingGeometry(0.58, 0.68, 32), new THREE.MeshBasicMaterial({ color: '#ffcf5c', transparent: true, opacity: 0.9, depthWrite: false })); a.rotation.x = -PI / 2; a.position.y = 0.045; jugador.grupo.add(a); escena.add(jugador.grupo); }
   poner(persona); const marca = suelta(new THREE.RingGeometry(0.2, 0.32, 24), new THREE.MeshBasicMaterial({ color: '#ffcf5c', transparent: true, depthWrite: false }), 0, 0.07, 0); marca.rotation.x = -PI / 2; marca.visible = false;
   function irA(x, z, alLlegar) { const c = camino(jugador.x, jugador.z, x, z, 'yo'); if (!c) return false; const f = c.at(-1); marca.position.x = f[0]; marca.position.z = f[1]; marca.visible = true; jugador.ir(c, () => { marca.visible = false; alLlegar?.(); }); return true; }
+  // Cuando se abre algo, la persona llega caminando. Si está lejos o detrás de un muro, aparece a unos pasos: así siempre se ve.
+  function venir(x, z, mx, mz) {
+    const c = cerca(x, z, 'yo'); if (c < 0) return; const dx = cx(c), dz = cz(c), lejos = Math.hypot(jugador.x - dx, jugador.z - dz);
+    if (lejos > 6) { for (const a of [0.5, 0.2, 0.8, 0, 1, 1.5]) { const q = cerca(dx + Math.cos(a * PI) * 3.4, dz + Math.sin(a * PI) * 3.4, 'yo', 3), l = q >= 0 && camino(cx(q), cz(q), dx, dz, 'yo'); if (!l) continue; let n = 0, px = cx(q), pz = cz(q); for (const [u, v] of l) { n += Math.hypot(u - px, v - pz); px = u; pz = v; } if (n < 6) { jugador.ruta = []; jugador.grupo.position.x = cx(q); jugador.grupo.position.z = cz(q); break; } } }
+    if (irA(dx, dz, () => { jugador.mirada = Math.atan2(mx - jugador.x, mz - jugador.z); })) marca.visible = false;
+  }
   function mover(dt) { const [ax, az] = empuje, m = Math.hypot(ax, az); if (m < 0.12) { jugador.libre = null; return; } jugador.ruta = []; marca.visible = false; if (!estado.abierto && !estado.punto) vista.seguir = true; const v = 5.4 * Math.min(1, m) * dt, dx = (ax / m) * v, dz = (az / m) * v, g = jugador.grupo.position, ok = (x, z) => libre(x, z, 'yo') || !libre(g.x, g.z, 'yo'); if (ok(g.x + dx, g.z + dz)) { g.x += dx; g.z += dz; } else if (Math.abs(dx) > 1e-4 && ok(g.x + dx, g.z)) g.x += dx; else if (Math.abs(dz) > 1e-4 && ok(g.x, g.z + dz)) g.z += dz; jugador.libre = Math.atan2(ax, az); jugador.mirada = jugador.libre; }
   const SITIOS = [['tablon', -2.85, -15.9, 'Ver mi día'], ['lienzo', 2.85, -15.9, 'Abrir el lienzo'], ['cafe', -2.1, -4.9, 'Tomar café'], ['archivador', 4.2, -0.9, 'Archivador'], ['jugarWilson', 3.4, -5.6, 'Casa de Wilson'], ['puerta', 0, 3.4, 'Entrar a las oficinas'], ['yo', -8.6, 12.4, 'Quién soy'], ['contacto', 6.6, 12.4, 'Contacto'], ['nota', 10.4, 12.4, 'Dejar una nota'], ...PROYECTOS.map((p, i) => ['proyecto', VITRINAS[i].x, VITRINAS[i].z + 1.1, `Ver ${p.nombre}`, p.id])];
   function cercano() { let m = null, md = 1.9; const dw = Math.hypot(wilson.x - jugador.x, wilson.z - jugador.z); for (const id in robots) { const r = robots[id], d = Math.min(Math.hypot(r.x - jugador.x, r.z - jugador.z), r.lugar === 'casa' ? Math.hypot(r.x - jugador.x, r.z + 2.3 - jugador.z) : 9); if (d < md) { md = d; m = { que: 'robot', dato: id, t: `Hablar con ${EQUIPO[id].nombre}` }; } } for (const [que, x, z, t, dato] of SITIOS) { if (que === 'puerta' && paso) continue; const d = Math.hypot(x - jugador.x, z - jugador.z); if (d < md) { md = d; m = { que, dato, t }; } } if (dw < 1.3 && dw < md) m = { que: 'wilson', t: 'Acariciar a Wilson' }; return m; }
 
   // --- Cámara ---
-  const vista = { x: 0, z: 8, d: 60, tx: 0, tz: 8, td: 33, ox: 0, oy: 0, tox: 0, toy: 0, seguir: true, zoom: 1 }; let W = 1, H = 1, escala = Math.min(devicePixelRatio || 1, 2);
+  const vista = { x: 0, z: 8, d: 60, tx: 0, tz: 8, td: 33, ox: 0, oy: 0, tox: 0, toy: 0, seguir: true, zoom: 1 }; let W = 1, H = 1, calidad = 'auto', escala = 1;
+  // Automática: en computador dibuja un poco más grande que la pantalla para que se vea nítido, y baja solo si el equipo no alcanza.
+  const NIVEL = { auto: () => (MOVIL ? Math.min(devicePixelRatio || 1, 2) : Math.max(1.5, Math.min(devicePixelRatio || 1, 2))), nitida: () => Math.max(2, Math.min(devicePixelRatio || 1, 3)), liviana: () => 1 }; escala = NIVEL.auto();
   const base = () => (W < 760 ? 34 : 29) * vista.zoom, cabe = (w, h) => { const t = Math.tan((13 * PI) / 180); return Math.max((w / 2) / (t * (W / H)), (h / 2) / t); };
   function medir() { W = marco.clientWidth || 1; H = marco.clientHeight || 1; render.setPixelRatio(escala); render.setSize(W, H); camara.aspect = W / H; camara.updateProjectionMatrix(); }
   const LUGAR = { tablon: [-2.85, -16.4, 17], lienzo: [2.85, -16.4, 17], cafe: [-3.6, -4.4, 16], archivador: [4, -2.2, 15], yo: [-8.6, 11, 16], contacto: [6.6, 11, 16], nota: [10.4, 11, 16], puerta: [0, 3, 18] };
+  function acercarse(a) { const r = robots[a], s = SITIOS.find((q) => q[0] === a); if (r && a !== 'pudu') venir(r.casa[0] - 1.55, r.casa[1] + 2.5, ...r.casa); else if (a === 'pudu') venir(-1.6, 11.9, 0, 9); else if (a === 'wilson') venir(wilson.x - 1, wilson.z + 0.8, wilson.x, wilson.z); else if (s && a !== 'proyecto') venir(s[1], s[2], LUGAR[a]?.[0] ?? s[1], (LUGAR[a]?.[1] ?? s[2]) - 1); }
   function volar(a) {
     vista.seguir = false; const angosto = W < 760, v = VITRINAS.find((q) => q.id === a), r = robots[a], p = r ? [r.casa[0], r.casa[1] + 0.5, 17] : a === 'wilson' ? [wilson.x, wilson.z - 0.2, 12] : v ? [v.x, 4.2, 18] : LUGAR[a];
     if (p) { Object.assign(vista, { tx: p[0], tz: p[1], td: angosto ? p[2] * 1.45 : p[2], tox: angosto ? 0 : 215, toy: angosto ? H * 0.3 : 0 }); return; }
@@ -262,33 +275,41 @@ export function crearPiso(marco, { tocar, alFallar, alCharlar, persona }) {
   const suelte = (e) => { dedos.delete(e.pointerId); pellizco = 0; if (e.type === 'pointerup' && recorrido < 8) { const t = bajo(e); if (t) tocar(...t); } }; lona.addEventListener('pointerup', suelte); lona.addEventListener('pointercancel', suelte); lona.addEventListener('wheel', (e) => { e.preventDefault(); acercar(1 + e.deltaY * 0.0011); }, { passive: false });
   const rayo = new THREE.Raycaster(), pn = new THREE.Vector2(), plano = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.05), hit = new THREE.Vector3();
   function bajo(e) { const r = lona.getBoundingClientRect(); rayo.setFromCamera(pn.set(((e.clientX - r.left) / W) * 2 - 1, 1 - ((e.clientY - r.top) / H) * 2), camara); const suelo = rayo.ray.intersectPlane(plano, hit) ? rayo.ray.origin.distanceTo(hit) : 1e9, h = rayo.intersectObjects(toques, true).find((q) => { if (q.distance > suelo + 0.4) return false; for (let o = q.object; o; o = o.parent) if (!o.visible) return false; return true; })?.object.userData; if (h?.robot && robots[h.robot]) return ['robot', h.robot]; if (h?.accion) return [h.accion, h.dato]; return suelo < 1e8 && enPiso(hit.x, hit.z) ? ['suelo', [hit.x, hit.z]] : null; }
-  lona.addEventListener('mousemove', (e) => { if (!dedos.size) { const t = bajo(e); lona.style.cursor = t && t[0] !== 'suelo' ? 'pointer' : t ? 'default' : 'grab'; } });
+  let raton = null, ultimoRaton = 0; lona.addEventListener('mousemove', (e) => { raton = e; }); lona.addEventListener('mouseleave', () => { raton = null; });
+  function cursor(t) { if (!raton || dedos.size || t - ultimoRaton < 90) return; ultimoRaton = t; const b = bajo(raton); raton = null; lona.style.cursor = b && b[0] !== 'suelo' ? 'pointer' : b ? 'default' : 'grab'; }
 
-  function retratos() { const T = 220, cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30), out = {}, s = new THREE.Scene(); s.add(new THREE.HemisphereLight('#fff', '#d9c7a8', 2.2)); const l = new THREE.DirectionalLight('#fff', 1.9); l.position.set(-2, 4, 5); s.add(l); render.setPixelRatio(1); render.setSize(T, T, false); render.setClearColor(0, 0); for (const id of [...Object.keys(EQUIPO), 'hombre', 'mujer']) { const r = new Robot(id), p = !EQUIPO[id], al = r.cabeza.position.y + 0.38; r.grupo.rotation.y = 0.22; s.add(r.grupo); cam.position.set(0, al + 0.2, p ? 5.2 : 4.1); cam.lookAt(0, p ? al - 0.34 : al, 0); render.render(s, cam); out[id] = lona.toDataURL('image/png'); s.remove(r.grupo); } render.setPixelRatio(escala); render.setSize(W, H); return out; }
+  function retratos() { const cam = new THREE.PerspectiveCamera(24, 1, 0.1, 30), out = {}, s = new THREE.Scene(); s.add(new THREE.HemisphereLight('#fff', '#d9c7a8', 2.2)); const l = new THREE.DirectionalLight('#fff', 1.9); l.position.set(-2, 4, 5); s.add(l); render.setPixelRatio(1); render.setClearColor(0, 0); for (const id of [...Object.keys(EQUIPO), 'hombre', 'mujer']) { const r = new Robot(id), p = !EQUIPO[id], T = p ? 460 : 240; render.setSize(T, T, false); const al = r.cabeza.position.y + 0.38; r.grupo.rotation.y = 0.22; s.add(r.grupo); cam.position.set(0, al + 0.2, p ? 5.2 : 4.1); cam.lookAt(0, p ? al - 0.34 : al, 0); render.render(s, cam); out[id] = lona.toDataURL('image/png'); s.remove(r.grupo); } render.setPixelRatio(escala); render.setSize(W, H); return out; }
   const v3 = new THREE.Vector3(), punto = (x, y, z) => { v3.set(x, y, z).project(camara); return { x: ((v3.x + 1) / 2) * W, y: ((1 - v3.y) / 2) * H, ve: Math.abs(v3.x) < 1.1 && Math.abs(v3.y) < 1.1 }; };
   const donde = (id) => (id === 'wilson' ? [wilson.x, 1.3, wilson.z] : [robots[id].x, robots[id].alto + 0.3, robots[id].z]);
 
   let alza = 0.12, antes = 0, reloj = 0, marcoId = 0, alDibujar = () => {}, mu = 0, sm = 0, guiando = false;
   function ciclo(t) {
-    marcoId = requestAnimationFrame(ciclo); const real = antes ? (t - antes) / 1000 : 0.016, dt = Math.min(real, 0.06); antes = t; if (!quieto.matches) { reloj += dt; movil.forEach((f) => f(reloj, dt)); }
-    rutina(dt); for (const id in robots) robots[id].paso(dt); mover(dt); jugador.paso(dt); gatear(dt); marca.scale.setScalar(1 + Math.sin(t * 0.008) * 0.12);
+    marcoId = requestAnimationFrame(ciclo); const real = antes ? (t - antes) / 1000 : 0.016, dt = Math.min(real, 0.12); antes = t; if (!quieto.matches) { reloj += dt; movil.forEach((f) => f(reloj, dt)); }
+    // Si el equipo se atrasa, el movimiento se pone al día en pasos cortos: nadie queda a medio camino.
+    for (let f = real > 1.5 ? 0.016 : real; f > 0.0005; f -= 0.05) { const p = Math.min(f, 0.05); rutina(p); for (const id in robots) robots[id].paso(p); mover(p); jugador.paso(p); gatear(p); } marca.scale.setScalar(1 + Math.sin(t * 0.008) * 0.12); cursor(t);
     if (vista.seguir) Object.assign(vista, { tx: jugador.x, tz: jugador.z - 0.2, td: base(), tox: 0, toy: 0 }); const k = quieto.matches ? 1 : 1 - Math.exp(-(vista.seguir ? 6 : 4.4) * dt); for (const [a, b] of [['x', 'tx'], ['z', 'tz'], ['d', 'td'], ['ox', 'tox'], ['oy', 'toy']]) vista[a] += (vista[b] - vista[a]) * k;
     // El muro del museo baja si estorba, y la puerta se abre para quien puede pasar.
     const meta = paso && vista.z < 2.6 ? 1 : 0, b0 = baja; baja += (meta - baja) * Math.min(1, dt * (quieto.matches ? 60 : 5)); if (Math.abs(meta - baja) < 0.003) baja = meta; if (baja !== b0) { telon.position.y = -baja * 3.05; render.shadowMap.needsUpdate = true; } abre += ((paso && Math.abs(jugador.x) < 2.5 && Math.abs(jugador.z - 2.4) < 3.2 ? 1 : 0) - abre) * Math.min(1, dt * 7); puerta.children[0].position.x = -0.79 - abre * 1.5; puerta.children[1].position.x = 0.79 + abre * 1.5; puerta.visible = baja < 0.5;
     const inc = 0.74 + 0.22 * clamp((vista.d - 20) / 45, 0, 1) + 0.1 * clamp((vista.d - 65) / 80, 0, 1) + alza; alza += ((vista.seguir ? 0.12 : 0) - alza) * k; camara.position.set(vista.x, Math.sin(inc) * vista.d, vista.z + Math.cos(inc) * vista.d); camara.lookAt(vista.x, 0.9, vista.z); Math.abs(vista.ox) + Math.abs(vista.oy) > 0.5 ? camara.setViewOffset(W, H, vista.ox, vista.oy, W, H) : camara.view && camara.clearViewOffset(); camara.updateMatrixWorld(); render.render(escena, camara); alDibujar(reloj, dt);
-    if (real < 0.4 && ++mu > 10) { sm += real; if (mu === 70) { if (sm / 60 > 0.032 && escala > 1) { escala = Math.max(1, escala - 0.5); medir(); } mu = sm = 0; } }
+    if (calidad === 'auto' && real < 0.25 && reloj > 3 && ++mu > 0) { sm += real; if (mu === 90) { if (sm / 90 > 0.03 && escala > 1) { escala = Math.max(1, escala - 0.5); medir(); } mu = sm = 0; } }
   }
   const correr = () => { cancelAnimationFrame(marcoId); antes = 0; if (!document.hidden) marcoId = requestAnimationFrame(ciclo); }; document.addEventListener('visibilitychange', correr); lona.addEventListener('webglcontextlost', (e) => { e.preventDefault(); cancelAnimationFrame(marcoId); alFallar(); });
 
   return {
-    robots, wilson, estado, vista, camara, camino, libre, punto, donde, anunciar, plantar, llenar, hora, volar, retratos, poner, irA, cercano, visitar, lienzo, tamano: () => [W, H], get yo() { return jugador; }, empujar: (x, z) => { empuje = [x, z]; }, enCadaCuadro: (f) => { alDibujar = f; }, seguir() { vista.seguir = true; }, abrirPaso: (si) => { paso = si; }, acompanar(seg) { compania = seg; }, sueno: () => noche > 0.8,
+    robots, wilson, estado, vista, camara, camino, libre, punto, donde, anunciar, plantar, llenar, hora, volar, acercarse, retratos, poner, calidad(q) { calidad = NIVEL[q] ? q : 'auto'; escala = NIVEL[calidad](); if (W > 1) medir(); }, irA, cercano, visitar, lienzo, tamano: () => [W, H], get yo() { return jugador; }, empujar: (x, z) => { empuje = [x, z]; }, enCadaCuadro: (f) => { alDibujar = f; }, seguir() { vista.seguir = true; }, abrirPaso: (si) => { paso = si; }, acompanar(seg) { compania = seg; }, sueno: () => noche > 0.8,
     aparecer(x, z, m = 0) { jugador.ruta = []; marca.visible = false; jugador.grupo.position.set(x, 0.03, z); jugador.mirada = jugador.grupo.rotation.y = m; vista.seguir = true; vista.x = x; vista.z = z; vista.d = base(); },
-    iniciar(x, z, m) { medir(); movil.forEach((f) => f(1.7, 0)); this.aparecer(x, z, m); new ResizeObserver(medir).observe(marco); correr(); },
+    async iniciar(x, z, m) {
+      medir(); movil.forEach((f) => f(1.7, 0)); this.aparecer(x, z, m);
+      // Se prepara todo antes de entrar (materiales de día y de noche, texturas y formas) para que después nada se congele la primera vez que se mira.
+      for (const o of toques) o.traverse((q) => { if (q.geometry && !q.geometry.boundingBox) q.geometry.computeBoundingBox(); });
+      const era = focos.map((l) => l.visible), culta = []; camara.position.set(0, 40, 30); camara.lookAt(0, 0, 0); camara.updateMatrixWorld();
+      for (const v of [true, false]) { focos.forEach((l) => { l.visible = v; }); try { await Promise.race([render.compileAsync(escena, camara), new Promise((si) => setTimeout(si, 6000))]); } catch { /* se prepara al vuelo */ } }
+      focos.forEach((l, i) => { l.visible = era[i]; }); escena.traverse((o) => { if (o.isMesh && o.frustumCulled) { culta.push(o); o.frustumCulled = false; } }); render.shadowMap.needsUpdate = true; render.render(escena, camara); culta.forEach((o) => { o.frustumCulled = true; }); new ResizeObserver(medir).observe(marco); correr(); },
     llamar(id) { estado.abierto = id; const r = robots[id], o = robots[r.con]; if (o) o.con = null; r.con = null; if (id !== 'pudu' && Math.hypot(r.x - r.casa[0], r.z - r.casa[1]) > 0.3) volver(id, 4.6); r.saluda = 1.6; r.espera = 20; },
     soltar(id) { estado.abierto = null; if (robots[id]) robots[id].espera = 12; },
     cafe() { const van = EQ.filter((i) => !robots[i].trabaja && estado.abierto !== i && robots[i].lugar === 'casa' && !robots[i].con).sort(() => Math.random() - 0.5).slice(0, 2); return van.filter((id) => sentarCafe(id, 3.2)); },
     // Pudú camina hasta la vitrina y la visita lo sigue.
-    mostrar(id) { const v = VITRINAS.find((q) => q.id === id); guiando = true; mandar('pudu', [v.x - 1.5, v.z + 0.9], 'guia', 0.5, 4.4, () => { robots.pudu.saluda = 1.5; }); irA(v.x + 0.9, v.z + 2, () => { jugador.mirada = PI + 0.3; }); this.volar(id); },
+    mostrar(id) { const v = VITRINAS.find((q) => q.id === id); guiando = true; const p = robots.pudu, lado = Math.sign(v.x) || 1; if (Math.hypot(p.x - v.x, p.z - v.z) > 7) { const q = cerca(v.x - lado * 4.6, v.z + 1.6, 'pudu'); if (q >= 0) { p.ruta = []; p.grupo.position.x = cx(q); p.grupo.position.z = cz(q); } } mandar('pudu', [v.x - 1.5, v.z + 0.9], 'guia', 0.5, 4.4, () => { robots.pudu.saluda = 1.5; }); venir(v.x + 0.9, v.z + 2, v.x, v.z); this.volar(id); },
     despedir() { if (!guiando) return; guiando = false; volver('pudu', 3); },
   };
 }

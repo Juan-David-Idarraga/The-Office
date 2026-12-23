@@ -1,7 +1,7 @@
 // Lorenzo: se le habla o escribe una idea y la devuelve como prompt para el área elegida.
 import { leer, guardar, id, h, copiar, entregar, bajar } from '../datos.js';
 import { AREAS, traducir, sugerir, respuestas, afinar } from './traducir.js';
-import { Rec, escucha, FALLA } from './ingles.js';
+import { Rec, FALLA, escucha, usaPropio, listoPropio, seArregla, ofrecer } from '../oido.js';
 const palabras = (t) => t.trim().split(/\s+/).filter(Boolean).length;
 const IAS = { claude: ['Claude', 'https://claude.ai/new?q='], chatgpt: ['ChatGPT', 'https://chatgpt.com/?q='] };
 
@@ -11,7 +11,7 @@ export default {
     let elegida = !!o.area, amano = false, oido = null, texto = '', reloj;
     if (!AREAS[o.area]) o.area = '';
     raiz.innerHTML = `<label class="campo">Tu idea, como te salga<textarea id="l-i" rows="5" maxlength="6000" placeholder="Quiero una app para que los clientes de una cafetería pidan desde el celular, moderna, con fotos, y no quiero que tengan que registrarse…">${h(o.idea)}</textarea></label>
-      ${Rec ? '<button type="button" class="micro" id="l-m"><i></i><span>Decirla en voz alta</span></button>' : '<p class="nota corta">Este navegador no permite dictar aquí. En Chrome o Safari puedes decirla en voz alta.</p>'}
+      ${Rec ? '<button type="button" class="micro" id="l-m"><i></i><span>Decirla en voz alta</span></button><div id="l-o"></div>' : '<p class="nota corta">Este navegador no permite usar el micrófono aquí. Ábrelo en Chrome, Edge o Safari para dictar.</p>'}
       <h3>¿Para qué área?</h3><div class="chips" id="l-a">${Object.entries(AREAS).map(([k, a]) => `<button type="button" data-area="${k}">${a.t}</button>`).join('')}</div>
       <div id="l-r"></div><h3>Mis prompts guardados</h3><div id="l-g"></div>`;
     const $ = (s) => raiz.querySelector(s), campo = $('#l-i'), recordar = () => { clearTimeout(reloj); reloj = setTimeout(() => guardar((d) => { d.promptBorrador = { ...o, area: elegida ? o.area : '' }; }), 500); };
@@ -44,9 +44,9 @@ export default {
     const valor = () => $('#l-s')?.value.trim() ?? '';
     const llevar = (ia, t) => { navigator.clipboard?.writeText(t).catch(() => {}); const [n, u] = IAS[ia], q = encodeURIComponent(t); open(q.length < 7000 ? u + q : u.replace(/\?q=$/, ''), '_blank', 'noopener'); robot.decir(q.length < 7000 ? `Se abre en ${n}. ¡Suerte!` : `Es largo: quedó copiado. Pégalo en ${n}.`); };
     function dictar() {
-      const m = $('#l-m'), pone = (s) => { m.classList.toggle('oye', s); m.lastElementChild.textContent = s ? 'Te escucho. Toca para terminar' : 'Decirla en voz alta'; robot.trabajar(s); };
-      if (oido) { oido.fin(); return; } const antes = campo.value.trim(); pone(true); robot.decir('Dale, te escucho.');
-      oido = escucha({ idioma: 'es-CL', silencio: 7000, alTexto: (t) => { campo.value = [antes, t].filter(Boolean).join(antes ? '. ' : ''); }, alError: (e) => { robot.decir(FALLA[e] ?? 'No pude escucharte. Puedes escribirla.'); }, alFin: ({ texto: t }) => { oido = null; pone(false); if (t) { o.idea = campo.value; pintar(); recordar(); robot.decir('Listo. Así te entendí.'); robot.celebrar(); } } });
+      const m = $('#l-m'), pone = (s) => { m.classList.toggle('vivo', s); m.lastElementChild.textContent = s ? 'Te escucho. Toca para terminar' : 'Decirla en voz alta'; robot.trabajar(s); };
+      if (oido) { oido.fin(); return; } const activar = () => ofrecer($('#l-o'), () => { robot.decir('Listo. Ahora sí te escucho.'); dictar(); }); if (usaPropio() && !listoPropio()) { activar(); return; } $('#l-o').replaceChildren(); const antes = campo.value.trim(); pone(true); robot.decir('Dale, te escucho.');
+      oido = escucha({ idioma: 'es-CL', silencio: 7000, alTexto: (t) => { campo.value = [antes, t].filter(Boolean).join(antes ? '. ' : ''); }, alError: (e) => { robot.decir(FALLA[e] ?? 'No pude escucharte. Puedes escribirla.'); if (seArregla(e)) activar(); }, alEstado: (x) => { if (x === 'escribe') m.lastElementChild.textContent = 'Escribiendo lo que dijiste…'; }, alFin: ({ texto: t }) => { oido = null; pone(false); if (t) { o.idea = campo.value; pintar(); recordar(); robot.decir('Listo. Así te entendí.'); robot.celebrar(); } } });
     }
     let espera; campo.oninput = () => { o.idea = campo.value; recordar(); clearTimeout(espera); espera = setTimeout(pintar, 450); };
     raiz.onclick = (e) => {

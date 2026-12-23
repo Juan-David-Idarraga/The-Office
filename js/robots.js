@@ -32,7 +32,7 @@ function cara(fondo, tinta, lente, rubor, liso, pico) {
     if (pico) return; // la boca es el pico
     x.lineWidth = 7; x.beginPath(); if (est.animo === 'trabajo') { x.moveTo(w / 2 - 8, h * 0.68); x.lineTo(w / 2 + 8, h * 0.68); } else if (est.animo === 'feliz') { x.fillStyle = tinta; x.arc(w / 2, h * 0.6, 14, 0, Math.PI); x.fill(); } else x.arc(w / 2, h * 0.58, 12, Math.PI * 0.15, Math.PI * 0.85); x.stroke();
   };
-  const t = textura(192, 128, dibujar); return { t, poner(c) { Object.assign(est, c); t.redibujar(); }, est };
+  const t = textura(192, 128, dibujar, 2); return { t, poner(c) { Object.assign(est, c); t.redibujar(); }, est };
 }
 const pantalla = (c, w, h, curva = 0.16) => { const g = new THREE.PlaneGeometry(w, h, 12, 8), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i) / (w / 2), y = a.getY(i) / (h / 2); a.setZ(i, -curva * (x * x + y * y * 0.6)); } g.computeVertexNormals(); return new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: c.t, roughness: 0.45, transparent: true , transparent: true, alphaTest: 0.02 })); };
 

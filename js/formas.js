@@ -26,7 +26,8 @@ export class Lote {
   crudo(g) { this.partes.push(g); return this; }
   malla({ sombra = true, material = MATE } = {}) { const m = new THREE.Mesh(mergeGeometries(this.partes), material); m.castShadow = sombra; m.receiveShadow = true; this.partes = []; return m; }
 }
-export function textura(w, h, dibujar) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); dibujar(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.redibujar = (f) => { x.clearRect(0, 0, w, h); (f ?? dibujar)(x, w, h); t.needsUpdate = true; }; return t; }
+// La densidad agranda el lienzo sin cambiar las medidas con que se dibuja: 2 se lee nítido de cerca.
+export function textura(w, h, dibujar, densidad = 1) { const c = document.createElement('canvas'); c.width = w * densidad; c.height = h * densidad; const x = c.getContext('2d'); x.scale(densidad, densidad); dibujar(x, w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.redibujar = (f) => { x.clearRect(0, 0, w, h); (f ?? dibujar)(x, w, h); t.needsUpdate = true; }; return t; }
 
 // Triángulos sueltos con color propio: sirve para techos y calles hechas a medida.
 export class Tejido { constructor() { this.p = []; this.c = []; } tri(a, b, c, color) { const k = new THREE.Color(color); this.p.push(...a, ...b, ...c); for (let i = 0; i < 3; i++) this.c.push(k.r, k.g, k.b); return this; } cara(a, b, c, d, color) { return this.tri(a, b, c, color).tri(a, c, d, color); }
