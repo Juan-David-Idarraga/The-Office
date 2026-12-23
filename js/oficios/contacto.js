@@ -1,0 +1,23 @@
+// Contacto: el número, el formulario para contar un proyecto y las notas.
+import { h, bajar, copiar } from '../datos.js';
+import { CONFIG } from '../config.js';
+import { PERFIL } from '../perfil.js';
+import { mandar } from '../mensajes.js';
+const QUE = ['Sitio web', 'Tienda o catálogo', 'App móvil', 'Sistema de ventas', 'Panel de datos', 'Automatizar algo', 'Aún no lo sé'];
+export function contacto(raiz) {
+  const n = CONFIG.whatsapp, bonito = n.replace(/^(\d{2})(\d)(\d{4})(\d{4})$/, '+$1 $2 $3 $4');
+  raiz.innerHTML = `<p class="cifra"><span>${h(CONFIG.dueno)}</span><b class="tel">${bonito}</b></p><div class="destinos"><a class="boton principal" target="_blank" rel="noreferrer" href="https://wa.me/${n}?text=${encodeURIComponent(`Hola ${CONFIG.dueno}, vengo de The Office.`)}">Escribir por WhatsApp</a><div class="dos"><a class="boton" href="tel:+${n}">Llamar</a><button type="button" data-n="vcf">Guardar contacto</button></div></div>
+    <h3>Cuéntame tu proyecto</h3><p class="nota corta">Con esto se arma un resumen listo para enviar.</p><form><div class="chips">${QUE.map((q) => `<button type="button" data-q="${q}" aria-pressed="false">${q}</button>`).join('')}</div>
+    <label class="campo">Qué necesitas<textarea name="d" rows="4" required maxlength="900" placeholder="Tengo una panadería y quiero recibir pedidos por internet…"></textarea></label>
+    <div class="dos"><label class="campo">¿Para cuándo?<select name="p"><option>Sin apuro</option><option>En 1 a 3 meses</option><option>Este mes</option><option>Es urgente</option></select></label><label class="campo">Presupuesto<select name="m"><option>Quiero que me orienten</option><option>Hasta $300.000</option><option>$300.000 a $800.000</option><option>$800.000 a $2.000.000</option><option>Más de $2.000.000</option></select></label>
+    <label class="campo">Tu nombre<input name="n" required maxlength="60" autocomplete="name"></label><label class="campo">Cómo te contacto<input name="c" required maxlength="80" placeholder="Correo o teléfono"></label></div><button class="principal ancho" type="submit">Preparar mi mensaje</button></form><div class="sale"></div>`;
+  let q = ''; raiz.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.q) { q = b.dataset.q; raiz.querySelectorAll('[data-q]').forEach((x) => x.setAttribute('aria-pressed', x === b)); } if (b.dataset.n) bajar(`${CONFIG.dueno}.vcf`, new Blob([`BEGIN:VCARD\r\nVERSION:3.0\r\nFN:${CONFIG.dueno}\r\nTEL;TYPE=CELL:+${n}\r\nEMAIL:${CONFIG.correo}\r\nURL:${CONFIG.portafolio}\r\nEND:VCARD\r\n`], { type: 'text/vcard' })); };
+  raiz.querySelector('form').onsubmit = (e) => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target)); mandar(raiz.querySelector('.sale'), `Proyecto de ${f.n}`, `Hola ${CONFIG.dueno}, soy ${f.n}. Vengo de The Office.\n\nNecesito: ${q || 'orientación'}\n${f.d.trim()}\n\nPlazo: ${f.p}\nPresupuesto: ${f.m}\nMi contacto: ${f.c}`); };
+}
+export function nota(raiz) {
+  raiz.innerHTML = `<form><div class="chips">${['Sugerencia', 'Saludo', 'Encontré un error', 'Una idea'].map((t, i) => `<button type="button" data-t="${t}" aria-pressed="${!i}">${t}</button>`).join('')}</div><label class="campo">Tu nota<textarea name="t" rows="6" required maxlength="800" placeholder="Me gustaría que…"></textarea></label><label class="campo">Tu nombre<input name="n" maxlength="60" placeholder="Opcional"></label><button class="principal ancho" type="submit">Preparar la nota</button></form><div class="sale"></div>`;
+  let t = 'Sugerencia'; const f = raiz.querySelector('form'); f.onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { t = b.dataset.t; f.querySelectorAll('[data-t]').forEach((x) => x.setAttribute('aria-pressed', x === b)); } }; f.onsubmit = (e) => { e.preventDefault(); const n = f.n.value.trim(); mandar(raiz.querySelector('.sale'), `${t} para The Office`, `${t} para The Office${n ? ` de ${n}` : ''}:\n\n${f.t.value.trim()}`); };
+}
+export function yo(raiz) {
+  const p = PERFIL; raiz.innerHTML = `<p>${h(p.resumen.es)}</p><h3>Trabajo con</h3><p class="pista">${p.habilidades.slice(0, 16).map((x) => `<span class="ficha">${h(x)}</span>`).join('')}</p><h3>Estudios</h3>${p.educacion.map((e) => `<p><b>${h(e.titulo.es)}</b><br>${h(e.detalle.es)}. ${h(e.fecha.es)}.</p>`).join('')}<p>${h(p.certificaciones.es)}. ${h(p.idiomas.es)}.</p><div class="destinos"><a class="boton principal" target="_blank" rel="noreferrer" href="${CONFIG.portafolio}">Portafolio</a><div class="dos"><a class="boton" target="_blank" rel="noreferrer" href="${CONFIG.github}">GitHub</a><a class="boton" target="_blank" rel="noreferrer" href="${CONFIG.linkedin}">LinkedIn</a></div><button type="button" data-o="contacto">Contactarlo</button></div>`;
+}
