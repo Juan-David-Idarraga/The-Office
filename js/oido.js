@@ -14,7 +14,7 @@ export const FALLA = {
   'service-not-allowed': 'Este navegador no trae dictado. Activa el dictado propio, o escribe.', 'audio-capture': 'No encontré un micrófono conectado. Puedes escribir.',
   network: 'Tu internet está bien: este navegador no trae el servicio de dictado. Activa el dictado propio.', modelo: 'No pude bajar el dictado propio. Revisa la conexión e intenta otra vez.',
 };
-export const seArregla = (e) => micro && ['network', 'service-not-allowed', 'language-not-supported', 'inicio'].includes(e);
+export const seArregla = (e) => micro && ['network', 'service-not-allowed', 'language-not-supported', 'inicio', 'audio-capture'].includes(e);
 
 // --- Motor propio ---
 let obrero = null, cuenta = 0, cargado = null; const espera = new Map(), avance = new Set();
@@ -27,7 +27,7 @@ export function prepararPropio(alAvanzar) {
 const ARREGLOS = [[/\bsu ?(?:pa|ba)[vbs]a?[sc]e\b/gi, 'Supabase'], [/\b(?:git|jit|yit) ?(?:hub|jab|ab)\b/gi, 'GitHub'], [/\b(?:guasap|wasap|watsap|whats app)\b/gi, 'WhatsApp'], [/\bnext ?(?:yes|jotaese|js)\b/gi, 'Next.js'], [/\btai?ps?cript\b/gi, 'TypeScript']];
 // Con silencio, el modelo a veces inventa créditos de subtítulos.
 const INVENTO = /^(?:[\s.…¡!]*|.*(?:amara\.org|subt[ií]tulos|gracias por ver|thanks for watching|suscr[ií]bete).*|\[.*\]|\(.*\)|you|thank you\.?)$/i;
-const pulir = (t, es) => { let s = t.trim(); if (INVENTO.test(s)) return ''; if (es) for (const [r, v] of ARREGLOS) s = s.replace(r, v); return s; };
+const pulir = (t, es) => { let s = t.trim(); if (s.length < 3 || INVENTO.test(s)) return ''; if (es) for (const [r, v] of ARREGLOS) s = s.replace(r, v); return s; };
 function propio({ alTexto, alFin, alError, alEstado, silencio, idioma }) {
   let vivo = true, cortado = false, cx, flujo, nodo, piso = 0.004, hablo = false, calla = 0, trozo = [], largo = 0, voz = 0, cola = Promise.resolve(), partes = []; const ini = Date.now(), previo = [], es = idioma.startsWith('es');
   const cerrar = () => { try { nodo?.disconnect(); flujo?.getTracks().forEach((t) => t.stop()); cx?.close(); } catch { /* ya cerrado */ } };

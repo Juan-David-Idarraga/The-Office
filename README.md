@@ -52,6 +52,8 @@ Al cambiar de área se ve la misma idea escrita de otra forma. El resultado se p
 
 ### Pixel, el estudio de diseño
 
+Para quitar fondos hay tres formas: automática, tocando el objeto que quieres conservar, o borrando un fondo de un solo color. Siempre se puede retocar con pincel.
+
 Las portadas y los mockups parten de una captura del proyecto. Hay cuatro estilos, con medidas para GitHub, portafolio, publicaciones y LinkedIn.
 
 ![Pixel preparando la portada de un repositorio](docs/pixel.webp)
@@ -71,7 +73,7 @@ Un lienzo libre para notas, imágenes, enlaces, títulos y dibujos. Una nota pue
 - Tareas, clientes, cuentas, ideas y prompts se guardan **solo en tu navegador**. El sitio no tiene servidor ni base de datos.
 - Por eso no se comparten entre equipos. En el archivador puedes guardar una copia y cargarla en otro.
 - Quitar fondos y leer texto ocurre dentro del navegador. Las fotos no se envían a ningún lado.
-- Algunas funciones consultan servicios externos cuando las usas: ofertas, mapa de negocios, GitHub y el corrector de inglés. El dictado por voz depende del navegador, que puede enviar el audio a su propio servicio.
+- Algunas funciones consultan servicios externos cuando las usas: ofertas, mapa de negocios, GitHub y el corrector de inglés. El dictado usa el servicio del navegador, que puede recibir el audio. Si el navegador no lo trae, The Office ofrece uno propio que escucha en el equipo, sin enviar la voz.
 - Las oficinas pueden pedir clave, pero es una puerta de cortesía. El código es público, así que no sirve para guardar secretos.
 
 ## Cómo está hecho
@@ -86,6 +88,7 @@ js/robots.js       los robots y los dos personajes
 js/app.js          une el piso con los paneles
 js/lienzo.js       la pared de ideas
 js/oficios/        lo que sabe hacer cada robot
+js/oido.js         el dictado por voz
 modelos/, vendor/  herramientas que funcionan sin servidor
 docs/              las imágenes de este documento
 ```
@@ -111,6 +114,8 @@ Cada cambio en `main` actualiza el sitio.
 ## Límites conocidos
 
 - Los recordatorios suenan solo con la página abierta. Para recibirlos en el teléfono, cada uno se puede llevar al calendario.
+- El dictado propio se baja una vez: unos 200 MB en computador y 80 MB en teléfono.
+- En teléfonos, el recorte automático usa un modelo más liviano. Si no acierta, sirve tocar el objeto.
 - Lorenzo ordena con reglas, no con inteligencia artificial. Para afinar más, abre el resultado en Claude.
 - El mapa de negocios usa servidores públicos que a veces no responden.
 
@@ -118,7 +123,7 @@ Cada cambio en `main` actualiza el sitio.
 
 - Ofertas: Get on Board, Jobicy, Remotive y We Work Remotely, siempre con enlace al aviso original.
 - Negocios: © colaboradores de [OpenStreetMap](https://www.openstreetmap.org/copyright), licencia ODbL.
-- Herramientas: U²-Netp y ONNX Runtime para los fondos, Tesseract para leer texto, pdf.js y jsPDF para los PDF, LanguageTool para el inglés.
+- Herramientas: ISNet, U²-Netp y MobileSAM con ONNX Runtime para los fondos, Whisper con Transformers.js para el dictado, Tesseract para leer texto, pdf.js y jsPDF para los PDF, LanguageTool para el inglés.
 - Tipografías: Bricolage Grotesque y Figtree.
 
 The Office nació de [Villa Pega](https://github.com/Juan-David-Idarraga/villa-pega), la versión con forma de pueblo.
