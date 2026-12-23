@@ -12,11 +12,12 @@ export const EQUIPO = {
   pudu: { nombre: 'Pudú', oficio: 'Guía del museo', color: '#8a9a4b', hondo: '#55632a', tenue: '#eef2d8', saluda: ['¡Hola! ¿Te muestro los proyectos?', 'Soy chico, pero me sé cada vitrina de memoria.', 'Sígueme, o mira a tu ritmo.'] },
   tasa: { nombre: 'Tasa', oficio: 'Cotizador rápido', color: '#42a5a8', hondo: '#1c6d70', tenue: '#d8f1f0', saluda: ['Tu tiempo vale. ¿Sacamos la cuenta?', 'Nunca regales la última hora.', 'Primero el alcance, después el precio.'] },
   pancha: { nombre: 'Pancha', oficio: 'Clientes de barrio', color: '#b565b0', hondo: '#76306f', tenue: '#f7e3f5', saluda: ['¡Caserito! ¿A quién visitamos hoy?', 'Yo conozco a todo el barrio.', 'Primero se saluda, después se vende.'] },
+  lorenzo: { nombre: 'Lorenzo', oficio: 'Traductor de prompts', color: '#2b9fd6', hondo: '#0e6491', tenue: '#dbf0fb', saluda: ['Cuéntame tu idea y la paso a prompt.', 'Tú lo dices a tu manera, yo lo ordeno.', 'Hablo humano y hablo máquina.'] },
   catalejo: { nombre: 'Catalejo', oficio: 'Ofertas de trabajo', color: '#4b6fa8', hondo: '#274069', tenue: '#e0e9f6', saluda: ['¡Pega a la vista!', 'Déjame mirar el horizonte.', 'El que madruga, postula primero.'] },
 };
 
 // La cara es un lienzo: parpadea, sonríe y se concentra.
-function cara(fondo, tinta, lente, rubor, liso) {
+function cara(fondo, tinta, lente, rubor, liso, pico) {
   const est = { animo: 'normal', cerrado: false };
   const dibujar = (x, w, h) => {
     if (!liso) { x.fillStyle = fondo; x.fillRect(0, 0, w, h); } x.fillStyle = x.strokeStyle = tinta; x.lineCap = 'round'; x.lineWidth = 9; const y = h * 0.44, d = w * 0.2;
@@ -28,6 +29,7 @@ function cara(fondo, tinta, lente, rubor, liso) {
       else { const alto = est.animo === 'trabajo' ? 13 : 19; x.beginPath(); x.ellipse(cx, y, 12, alto, 0, 0, 7); x.fill(); x.fillStyle = '#fff'; x.beginPath(); x.arc(cx + 4, y - alto * 0.4, 4.5, 0, 7); x.fill(); x.fillStyle = tinta; }
     }
     x.globalAlpha = rubor ? 0.62 : 0.35; x.fillStyle = '#ff6f6f'; for (const s of [-1, 1]) { x.beginPath(); x.ellipse(w / 2 + s * w * 0.33, h * 0.64, rubor ? 17 : 12, rubor ? 12 : 8, 0, 0, 7); x.fill(); } x.globalAlpha = 1; if (rubor) { x.fillStyle = '#c47a52'; for (const s of [-1, 1]) for (const [a, b] of [[34, 0], [46, 7], [40, -9], [55, -3], [26, 9]]) { x.beginPath(); x.arc(w / 2 + s * a, h * 0.6 + b, 2.6, 0, 7); x.fill(); } } 
+    if (pico) return; // la boca es el pico
     x.lineWidth = 7; x.beginPath(); if (est.animo === 'trabajo') { x.moveTo(w / 2 - 8, h * 0.68); x.lineTo(w / 2 + 8, h * 0.68); } else if (est.animo === 'feliz') { x.fillStyle = tinta; x.arc(w / 2, h * 0.6, 14, 0, Math.PI); x.fill(); } else x.arc(w / 2, h * 0.58, 12, Math.PI * 0.15, Math.PI * 0.85); x.stroke();
   };
   const t = textura(192, 128, dibujar); return { t, poner(c) { Object.assign(est, c); t.redibujar(); }, est };
@@ -93,6 +95,14 @@ const MODELOS = {
     const cu = new Lote().pon(esf(0.44, 24), '#a8683f', [0, 0.64, 0], [0, 0, 0], [0.98, 1, 0.88]).pon(esf(0.3, 20), '#e8c49c', [0, 0.6, 0.17], [0, 0, 0], [0.9, 1.05, 0.8]).pon(aro(0.27, 0.075), c.color, [0, 0.98, 0.03], [Math.PI / 2, 0, 0]).pon(cono(0.16, 0.24, 3), c.color, [0, 0.86, 0.34], [Math.PI - 0.3, 0, 0], [1, 1, 0.3]).pon(caja(0.4, 0.4, 0.2, 0.08), '#6b8f5a', [0, 0.7, -0.42]).pon(cil(0.08, 0.08, 0.5, 12), '#f2c14e', [0, 0.95, -0.42], [0, 0, Math.PI / 2]);
     const ca = new Lote().pon(esf(0.47, 26), '#b8774a', [0, 0.4, 0], [0, 0, 0], [1.02, 0.92, 0.94]).pon(esf(0.12, 14), '#5b3522', [0, 0.27, 0.5], [0, 0, 0], [1.1, 0.75, 0.6]); for (const x of [-1, 1]) ca.pon(esf(0.2, 14), '#a8683f', [x * 0.44, 0.72, -0.05], [0, 0, -x * 0.7], [0.55, 1.2, 0.35]).pon(esf(0.13, 12), '#f0c9ac', [x * 0.43, 0.71, 0.0], [0, 0, -x * 0.7], [0.5, 1.2, 0.3]).pon(cono(0.055, 0.24, 8), '#e9dcc4', [x * 0.15, 0.93, 0.02], [0, 0, -x * 0.12]); return { cu, ca, alto: 1.0, fondo: '#e8c49c', liso: true, cara: [0.62, 0.34, 0.47, 0.405, 0.14] };
   },
+  lorenzo(c) { // guacamaya azul y amarilla, con cresta, cola larga y micrófono de intérprete
+    const cu = new Lote().pon(esf(0.45, 26), c.color, [0, 0.68, 0], [0, 0, 0], [0.98, 1.12, 0.88]).pon(esf(0.36, 22), '#ffc93c', [0, 0.66, 0.14], [0, 0, 0], [0.92, 1.16, 0.82]).pon(cil(0.27, 0.27, 0.05, 20), '#fffaf0', [0, 1.05, 0.02]);
+    for (const [k, x, l] of [[c.hondo, 0, 0.62], ['#ffc93c', -0.11, 0.5], ['#e8503a', 0.11, 0.5]]) cu.pon(caja(0.13, l, 0.05, 0.02), k, [x, 0.46 - l * 0.12, -0.46], [0.55, 0, x * -0.9]);
+    const ca = new Lote().pon(esf(0.47, 26), c.color, [0, 0.4, 0], [0, 0, 0], [1.02, 0.94, 0.94]).pon(esf(0.3, 18), '#5cb85c', [0, 0.68, 0.08], [0, 0, 0], [1.1, 0.62, 0.95]);
+    ca.pon(esf(0.15, 16), '#2f2b33', [0, 0.27, 0.49], [0, 0, 0], [0.9, 0.85, 0.95]).pon(cono(0.105, 0.24, 14), '#2f2b33', [0, 0.15, 0.575], [Math.PI - 0.32, 0, 0]); // pico
+    for (const [k, x, y, a, l] of [['#ffc93c', 0, 0.98, -0.25, 0.34], ['#e8503a', -0.13, 0.94, -0.3, 0.28], [c.hondo, 0.13, 0.94, -0.3, 0.28]]) ca.pon(esf(l / 2, 12), k, [x, y, -0.06], [a, 0, x * -2.4], [0.36, 1.1, 0.3]);
+    return { cu, ca, alto: 1.07, fondo: '#fffaf0', cara: [0.64, 0.36, 0.43, 0.425, 0.13], pico: true };
+  },
   tasa(c) { // calculadora con corbata y lápiz
     const cu = new Lote().pon(caja(0.74, 0.8, 0.5, 0.12), c.color, [0, 0.72, 0]).pon(caja(0.1, 0.36, 0.04, 0.03), '#e4604e', [0, 0.78, 0.27]).pon(caja(0.14, 0.09, 0.06, 0.03), '#c44435', [0, 0.99, 0.27]);
     for (let i = 0; i < 4; i++) cu.pon(caja(0.11, 0.09, 0.04, 0.03), i % 2 ? '#ffe08a' : '#fff4ea', [i < 2 ? -0.22 : 0.22, 0.6 + (i % 2) * 0.17, 0.26]);
@@ -106,7 +116,7 @@ export class Robot {
     const c = EQUIPO[id] ?? PERSONAS[id]; Object.assign(this, { id, c, ruta: [], espera: 1 + Math.random() * 5, t: Math.random() * 9, salto: 0, saluda: 0, labor: 0, trabaja: false, mirada: null, vel: 1.75, alLlegar: null, parp: 2, alza: 0 });
     const m = MODELOS[id](c), g = this.grupo = new THREE.Group(); this.interior = new THREE.Group(); g.add(this.interior);
     this.cuerpo = m.cu.malla(); this.cabeza = new THREE.Group(); this.cabeza.add(m.ca.malla()); this.cabeza.position.y = m.alto; this.interior.add(this.cuerpo, this.cabeza);
-    if (!m.lente) { this.cara = cara(m.fondo, m.tinta ?? '#4a3b32', false, m.rubor, m.liso ?? !!c.piel); const [w, h, y, z, k] = m.cara, p = pantalla(this.cara, w, h, k ?? 0.09); p.position.set(0, y, z + 0.055); this.cabeza.add(p); }
+    if (!m.lente) { this.cara = cara(m.fondo, m.tinta ?? '#4a3b32', false, m.rubor, m.liso ?? !!c.piel, m.pico); const [w, h, y, z, k] = m.cara, p = pantalla(this.cara, w, h, k ?? 0.09); p.position.set(0, y, z + 0.055); this.cabeza.add(p); }
     const brazo = (s) => { const b = new THREE.Group(), l = new Lote().pon(caja(0.15, 0.46, 0.16, 0.07), c.hondo, [0, -0.19, 0]).pon(esf(0.105), c.piel ?? '#fff4ea', [0, -0.42, 0]); b.add(l.malla()); b.position.set(s * ({ lupa: 0.4, tilin: 0.36, birrete: 0.4, hombre: 0.36, mujer: 0.33 }[id] ?? 0.49), m.alto - 0.14, 0.02); b.rotation.z = s * 0.2; this.interior.add(b); return b; };
     const pierna = (s) => { const b = new THREE.Group(); b.add(new Lote().pon(cil(0.075, 0.075, 0.26, 10), '#7a675c', [0, -0.12, 0]).pon(caja(0.24, 0.13, 0.33, 0.06), c.piel ? '#fffaf0' : c.hondo, [0, -0.26, 0.05]).malla()); b.position.set(s * 0.19, 0.33, 0); this.interior.add(b); return b; };
     this.bi = brazo(-1); this.bd = brazo(1); this.pi = pierna(-1); this.pd = pierna(1);

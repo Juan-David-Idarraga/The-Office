@@ -28,6 +28,13 @@ const DIALOGOS = {
   'chaucha>lupa': [['¿Dónde quedó la boleta del súper?', 'Aquí. Sin mis lentes la habría botado.']],
   'chaucha>tasa': [['¿Entra algo este mes?', 'Si cobramos lo que vale, sí.']],
   'tasa>chaucha': [['Guarda un poco para los impuestos.', 'Ya tiene su frasquito.']],
+  'lorenzo>pixel': [['¿Portada seria o portada con chispa?', 'Dame las dos y elegimos.'], ['Me dijeron «algo bonito, tú sabes».', 'Clásico. ¿Le preguntaste para quién?']],
+  'pixel>lorenzo': [['¿Cómo le explico este estilo a una IA?', 'Dilo como quieras. Yo lo ordeno.']],
+  'lorenzo>lupa': [['Yo hablo, tú lees. Buen equipo.', 'Y nadie se come una tilde.']],
+  'lupa>lorenzo': [['Saqué el texto de esta foto. ¿Sirve?', 'De lujo. Ya tiene cara de prompt.']],
+  'lorenzo>byte': [['¿«Al tiro» cómo se dice?', 'Right away. Pero pierde la gracia.']],
+  'rama>lorenzo': [['Necesito pedir una revisión de código.', 'Con evidencia y sin rodeos. Sale.']],
+  'lorenzo>rama': [['¿Qué le pedimos hoy al código?', 'Que falle menos y se explique más.']],
   'lupa>pixel': [['La foto venía torcida, igual la leí.', 'Yo la enderezo y queda de portada.']],
 };
 const SUELTOS = [['¿Me prestas un lápiz?', 'Te presto dos.'], ['¿Vamos por un café?', 'Dame cinco y vamos.'], ['Te traje un pandebono.', '¡Uy, qué detalle!'], ['¿En qué andas?', 'En lo mío, pero feliz de que pases.'], ['¿Viste a Wilson?', 'Durmiendo donde no debe.'], ['¿Te ayudo en algo?', 'Sí, sostén esta idea un ratito.']];

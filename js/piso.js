@@ -9,7 +9,7 @@ import { PROYECTOS } from './proyectos.js';
 export const SALAS = {
   clientes: { nombre: 'Clientes', color: '#ff7a59', hondo: '#b23c1e', piso: ['#f1cdbb', '#eabfa9'], x: -11.4, z: -4, robots: ['pancha', 'catalejo', 'tasa'] },
   carrera: { nombre: 'Carrera', color: '#5b8def', hondo: '#274f9e', piso: ['#c5d6f3', '#b5c9ec'], x: 11.4, z: -4, robots: ['birrete', 'byte', 'rama'] },
-  estudio: { nombre: 'Estudio', color: '#a070e8', hondo: '#5f35a5', piso: ['#dccdf3', '#cfbdec'], x: -11.4, z: -13.6, robots: ['pixel', 'lupa'] },
+  estudio: { nombre: 'Estudio', color: '#a070e8', hondo: '#5f35a5', piso: ['#dccdf3', '#cfbdec'], x: -11.4, z: -13.6, robots: ['pixel', 'lorenzo', 'lupa'] },
   plata: { nombre: 'Plata', color: '#2fb380', hondo: '#14684a', piso: ['#bfe3d2', '#aed8c4'], x: 11.4, z: -13.6, robots: ['chaucha'] },
   museo: { nombre: 'Museo', color: '#f2b134', hondo: '#7d5508', x: 0, z: 9, robots: ['pudu'] },
 };
@@ -22,7 +22,7 @@ const quieto = matchMedia('(prefers-reduced-motion:reduce)');
 let semilla = 7; const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647; };
 
 // Puesto de cada robot respecto de su sala: [x, z, hacia dónde mira]
-const PUESTO = { pancha: [-3.5, -1.5, 0], catalejo: [0, -1.5, 0], tasa: [3.4, -1.5, 0], birrete: [-3.4, -1.5, 0], byte: [0.1, -1.5, 0], rama: [3.5, -1.5, 0], pixel: [-2.6, -0.9, 0], lupa: [2.9, -1.2, 0], chaucha: [0, -1.1, 0], pudu: [0, 0.2, 0] };
+const PUESTO = { pancha: [-3.5, -1.5, 0], catalejo: [0, -1.5, 0], tasa: [3.4, -1.5, 0], birrete: [-3.4, -1.5, 0], byte: [0.1, -1.5, 0], rama: [3.5, -1.5, 0], pixel: [-2.6, -0.9, 0], lorenzo: [0.9, -1.4, 0], lupa: [3.75, -1.4, 0], chaucha: [0, -1.1, 0], pudu: [0, 0.2, 0] };
 // Vitrinas del museo, de izquierda a derecha.
 export const VITRINAS = PROYECTOS.map((p, i) => ({ id: p.id, x: [-14.2, -9.7, -5.2, 5.2, 9.7, 14.2][i], z: 5.2 }));
 
@@ -111,7 +111,7 @@ export function crearPiso(marco, { tocar, alFallar, alCharlar, persona }) {
   const repisa = (x, z, w, alto, color, libros = true) => { L.pon(caja(w, alto, 0.42, 0.04), color, [x, alto / 2, z]); const n = Math.round(alto / 0.62); for (let i = 0; i < n; i++) { const y = 0.12 + i * ((alto - 0.16) / n); L.pon(caja(w - 0.16, (alto - 0.16) / n - 0.1, 0.1, 0.02), '#4b372a', [x, y + ((alto - 0.16) / n) / 2 - 0.02, z + 0.19]); if (libros) for (let k = 0, q = -w / 2 + 0.18; q < w / 2 - 0.2; k++) { const g = 0.08 + azar() * 0.08, hh = 0.26 + azar() * 0.16; if (azar() > 0.12) L.pon(caja(g, hh, 0.2, 0.01), ['#e4604e', '#42a5a8', '#5b93dc', '#eab03d', '#9a86d6', '#fffaf0', '#6fae52'][Math.floor(azar() * 7)], [x + q + g / 2, y + hh / 2, z + 0.26]); q += g + 0.015; } } tapar(x - w / 2, z - 0.21, x + w / 2, z + 0.21, 0.12); };
   const alfombra = (x, z, r, a, b) => { L.pon(cil(r, r, 0.03, 40), a, [x, 0.045, z]).pon(cil(r - 0.22, r - 0.22, 0.03, 40), b, [x, 0.052, z]); };
   const escritorio = (id, color) => { const s = SALAS[salaDe(id)], [a, b] = PUESTO[id], x = s.x + a, z = s.z + b + 1.15; mesa(x, z, 2.3, 1, '#f7efe2'); L.pon(caja(2.1, 0.5, 0.06, 0.02), color, [x, 0.5, z + 0.42]); portatil(x + 0.42, z - 0.1, color); L.pon(cil(0.09, 0.07, 0.16, 14), color, [x - 0.62, 0.97, z + 0.12]).pon(caja(0.46, 0.03, 0.34, 0.01), '#fff', [x - 0.3, 0.9, z - 0.12], [0, 0.2, 0]); silla(x + 0.2, z + 1.35, color, PI); return [x, z]; };
-  for (const id of ['pancha', 'catalejo', 'tasa', 'birrete', 'byte', 'rama', 'lupa']) escritorio(id, EQUIPO[id].color);
+  for (const id of ['pancha', 'catalejo', 'tasa', 'birrete', 'byte', 'rama', 'lorenzo', 'lupa']) escritorio(id, EQUIPO[id].color);
   const sala = (id, a, b) => [SALAS[id].x + a, SALAS[id].z + b];
 
   // --- Clientes: mapa con alfileres y feria, telescopio, tablero de números ---
@@ -133,7 +133,11 @@ export function crearPiso(marco, { tocar, alFallar, alCharlar, persona }) {
     for (const s of [-1, 1]) { const px = x + s * 2.1, pz = z + 1.5; L.pon(cil(0.03, 0.03, 1.9, 6), '#3a3431', [px, 0.95, pz]).pon(cil(0.3, 0.3, 0.04, 12), '#3a3431', [px, 0.03, pz]).pon(caja(0.72, 0.72, 0.2, 0.05), '#26232a', [px, 2, pz], [0.3, -s * 0.5, 0]); const f = suelta(new THREE.PlaneGeometry(0.62, 0.62), foco, px - s * 0.06, 1.96, pz + 0.12); f.rotation.set(0.3, -s * 0.5, 0, 'YXZ'); tapar(px - 0.15, pz - 0.15, px + 0.15, pz + 0.15, 0.1); }
     const [mx, mz] = sala('estudio', -2.6, 1.5); mesa(mx, mz, 3.4, 1.15, '#f7efe2'); L.pon(caja(3.2, 0.5, 0.06, 0.02), '#f27d68', [mx, 0.5, mz + 0.48]); const cab = lamina(1.1, 0.72, (c, w, h) => { c.fillStyle = '#2a1f4d'; c.fillRect(0, 0, w, h); c.fillStyle = '#a070e8'; c.fillRect(12, 12, w - 24, h * 0.5); c.fillStyle = '#ff7a59'; c.beginPath(); c.arc(w * 0.72, h * 0.36, 22, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(14, h * 0.7, w * 0.5, 9); c.fillRect(14, h * 0.82, w * 0.32, 7); }, 0.5); cab.position.set(mx - 0.8, 1.22, mz - 0.2); cab.rotation.set(-0.12, 0, 0); escena.add(cab); L.pon(caja(1.22, 0.84, 0.05, 0.03), '#26232a', [mx - 0.8, 1.22, mz - 0.24], [-0.12, 0, 0]).pon(caja(0.1, 0.3, 0.1, 0.02), '#26232a', [mx - 0.8, 0.95, mz - 0.3]);
     ['#e4604e', '#ffd34e', '#2fb380', '#5b8def', '#a070e8'].forEach((k, i) => L.pon(cil(0.09, 0.07, 0.2, 12), k, [mx + 0.35 + i * 0.22, 0.98, mz + 0.1])); L.pon(caja(0.42, 0.28, 0.24, 0.05), '#26232a', [mx + 0.8, 1.04, mz - 0.3]).pon(cil(0.1, 0.12, 0.16, 16), '#4d4a55', [mx + 0.8, 1.04, mz - 0.12], [PI / 2, 0, 0]); }
-  { const [x, z] = sala('estudio', 2.9, -3.6); repisa(x, z, 3.6, 1.5, '#a9713f'); const [e, f] = sala('estudio', 2.9 - 0.45, 0.02); L.pon(caja(0.62, 0.14, 0.44, 0.04), '#5f49a3', [e, 0.97, f]); const b = suelta(caja(0.5, 0.02, 0.05, 0.01), luzDe('#9fe8ff'), e, 1.05, f); movil.push((t) => { b.position.z = f + Math.sin(t * 1.6) * 0.15; }); }
+  // De un globo de conversación desordenado a uno con el prompt escrito.
+  { const [x, z] = sala('estudio', 0.85, -3.35), g = new THREE.Group(), l = new Lote().pon(caja(2.3, 1.36, 0.1, 0.1), '#123b52', [0, 1.75, 0]); for (const s of [-1, 1]) l.pon(cil(0.04, 0.04, 1.2, 8), '#3a3431', [s * 0.85, 0.55, 0]).pon(cil(0.26, 0.26, 0.05, 16), '#3a3431', [s * 0.85, 0.03, 0]);
+    const m = lamina(2.16, 1.22, (c, w, h) => { c.fillStyle = '#123b52'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffc93c'; c.beginPath(); c.roundRect(14, 16, 150, 66, 20); c.moveTo(40, 78); c.lineTo(34, 104); c.lineTo(68, 80); c.fill(); c.strokeStyle = '#123b52'; c.lineWidth = 6; c.lineCap = 'round'; c.beginPath(); c.moveTo(34, 50); c.bezierCurveTo(60, 14, 74, 88, 98, 46); c.bezierCurveTo(112, 24, 126, 70, 144, 44); c.stroke(); c.strokeStyle = '#7fd6ff'; c.beginPath(); c.moveTo(186, 50); c.lineTo(236, 50); c.moveTo(222, 36); c.lineTo(238, 50); c.lineTo(222, 64); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(120, 104, w - 134, h - 118, 14); c.fill(); [['#2b9fd6', 60], ['#c4ccd6', 150], ['#c4ccd6', 124], ['#c4ccd6', 142]].forEach(([k, a], i) => { c.fillStyle = k; c.fillRect(134, 116 + i * 13.5, a, 6); }); }, 0.55);
+    m.position.set(0, 1.75, 0.056); g.add(l.malla(), m); g.position.set(x, 0, z); marcar(g, 'robot', 'lorenzo', false); tapar(x - 1.1, z - 0.2, x + 1.1, z + 0.2); }
+  { const [x, z] = sala('estudio', 3.5, -3.6); repisa(x, z, 2.3, 1.5, '#a9713f'); const [e, f] = sala('estudio', 3.75 - 0.4, -0.18); L.pon(caja(0.62, 0.14, 0.44, 0.04), '#5f49a3', [e, 0.97, f]); const b = suelta(caja(0.5, 0.02, 0.05, 0.01), luzDe('#9fe8ff'), e, 1.05, f); movil.push((t) => { b.position.z = f + Math.sin(t * 1.6) * 0.15; }); }
 
   // --- Plata: alcancía que se llena, caja fuerte y pantalla de barras ---
   const monedas = []; let lleno = 0;

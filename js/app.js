@@ -11,6 +11,7 @@ import { abrirLienzo, cargarLienzo, alCambiarLienzo, pintarLienzo, reemplazarLie
 import { dicho, deCafe, maullido, dialogo } from './frases.js';
 import estudio from './oficios/estudio.js';
 import texto from './oficios/texto.js';
+import prompts from './oficios/prompts.js';
 import plata from './oficios/plata.js';
 import tarifa from './oficios/tarifa.js';
 import curriculum from './oficios/curriculum.js';
@@ -25,8 +26,8 @@ import { vigilar as vigilarReloj } from './oficios/tareas.js';
 import { vigilar as vigilarRecordatorios, listo, posponer } from './oficios/recordatorios.js';
 import { contacto, nota, yo } from './oficios/contacto.js';
 
-const OFICIOS = { pixel: estudio, lupa: texto, chaucha: plata, tasa: tarifa, birrete: curriculum, byte: ingles, rama: github, pancha: clientes, catalejo: ofertas, pudu: guia };
-const CORTO = { pixel: 'Portadas y mockups', lupa: 'Leer texto', chaucha: 'Toda tu plata', tasa: 'Cuánto cobrar', birrete: 'Currículum', byte: 'Inglés', rama: 'GitHub', pancha: 'Buscar clientes', catalejo: 'Buscar ofertas', pudu: 'Recorrido' };
+const OFICIOS = { pixel: estudio, lorenzo: prompts, lupa: texto, chaucha: plata, tasa: tarifa, birrete: curriculum, byte: ingles, rama: github, pancha: clientes, catalejo: ofertas, pudu: guia };
+const CORTO = { pixel: 'Portadas y mockups', lorenzo: 'Crear prompts', lupa: 'Leer texto', chaucha: 'Toda tu plata', tasa: 'Cuánto cobrar', birrete: 'Currículum', byte: 'Inglés', rama: 'GitHub', pancha: 'Buscar clientes', catalejo: 'Buscar ofertas', pudu: 'Recorrido' };
 const OFICINA = { nombre: 'The Office', color: '#f2b134', hondo: '#1f2430', tenue: '#eef0f4' };
 const $ = (s) => document.querySelector(s), panel = $('#panel'), cuerpo = $('#p-cuerpo'), voz = $('#p-voz');
 let piso, simula = false, modo = 'seguir', abierto = null, sesion = null, caras = {}, foco = null, cerca = null, lienzoAbierto = false;
@@ -133,7 +134,7 @@ const COSAS = {
   repo: (n) => abrir('rama', { repo: n }),
   alcancia: soloMio(() => { sonar('moneda'); abrir('chaucha'); const d = leer().ahorro; decir('chaucha', d.metas.length ? `La alcancía va en ${Math.round(progreso(d) * 100)}%.` : 'Está vacía. Crea una meta y la llenamos.'); }),
   tablon: soloMio((extra) => { const raiz = abrirCosa('tablon', 'Tablón', new Date().toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }), buenosDias()); sesion = tablon.abrir(raiz, { ...manejo(), celebrar: () => { sonar('listo'); voz.textContent = ['¡Una menos!', '¡Eso, parce!', 'Filete.', 'Así se hace.'][Math.floor(Math.random() * 4)]; } }, extra); guardar((d) => { d.ultimoDia = hoy(); }); }),
-  lienzo: soloMio(() => { cerrar(false); lienzoAbierto = true; piso.estado.punto = true; piso.volar('lienzo'); document.body.classList.add('en-lienzo'); abrirLienzo($('#lienzo'), { decir: (t) => avisarCorto(t), alCerrar: () => { lienzoAbierto = false; piso.estado.punto = false; document.body.classList.remove('en-lienzo'); volverAMi(); } }); }),
+  lienzo: soloMio(() => { cerrar(false); lienzoAbierto = true; piso.estado.punto = true; piso.volar('lienzo'); document.body.classList.add('en-lienzo'); abrirLienzo($('#lienzo'), { decir: (t) => avisarCorto(t), alPrompt: (t) => abrir('lorenzo', { idea: t }), alCerrar: () => { lienzoAbierto = false; piso.estado.punto = false; document.body.classList.remove('en-lienzo'); volverAMi(); } }); }),
   cafe: soloMio(() => { sonar('agua'); const van = piso.cafe(); if (!van.length) { const ya = Object.keys(piso.robots).find((i) => piso.robots[i].lugar === 'cafe'); if (ya) decir(ya, 'La mesa ya está llena. ¡Pero siempre cabe un cuento!'); return; } const [a, b] = deCafe(); setTimeout(() => decir(van[0], a, 5), 4200); if (van[1]) setTimeout(() => decir(van[1], b, 5), 7200); }),
   wilson: () => mimar(),
   jugarWilson() {

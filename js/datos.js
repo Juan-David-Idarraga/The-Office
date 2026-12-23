@@ -5,7 +5,7 @@ const VACIO = {
   github: { usuario: '', repos: [], revisado: null },
   ahorro: { ingreso: 0, gastos: [], metas: [], movimientos: [] },
   tarifa: {}, ajustes: { hora: 'real' }, dolar: 950,
-  suscripciones: [], tarjetas: [], curriculum: null, ingles: { sesiones: [] }, persona: '', dueno: false, recordatorios: [], vistos: {}, rutina: [], wilson: { mimos: 0 }, ultimoDia: '', postulaciones: [], descartadas: [], clientes: [], contactos: {}, zona: null,
+  suscripciones: [], tarjetas: [], curriculum: null, ingles: { sesiones: [] }, persona: '', dueno: false, recordatorios: [], vistos: {}, rutina: [], wilson: { mimos: 0 }, ultimoDia: '', postulaciones: [], descartadas: [], clientes: [], contactos: {}, zona: null, prompts: [], promptBorrador: null,
 };
 let datos = structuredClone(VACIO);
 // La primera vez trae una copia de lo que había en Villa Pega; desde ahí cada proyecto guarda lo suyo.
