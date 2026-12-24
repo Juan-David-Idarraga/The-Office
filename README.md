@@ -1,3 +1,5 @@
+![The Office: museo y oficina en 3D](docs/readme/portada.webp)
+
 # The Office
 
 **Un museo de proyectos y una oficina en 3D con once robots que ayudan de verdad.**
